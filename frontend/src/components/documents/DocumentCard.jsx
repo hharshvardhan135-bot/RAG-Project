@@ -1,0 +1,3 @@
+import { FileText, Trash2 } from 'lucide-react'
+import { formatBytes } from '../../utils/formatters'
+export default function DocumentCard({ document, onDelete }) { return <article className="document-card"><div className="card-file-icon"><FileText size={20} /></div><div className="card-file-copy"><strong>{document.filename}</strong><span>{formatBytes(document.file_size)} · {document.status === 'ready' ? 'Indexed and ready' : document.status}</span></div><span className="ready-tag"><i /> Ready</span><button className="icon-button card-delete" onClick={() => onDelete(document)} aria-label={`Delete ${document.filename}`}><Trash2 size={16} /></button></article> }

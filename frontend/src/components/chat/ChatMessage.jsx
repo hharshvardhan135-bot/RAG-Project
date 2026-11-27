@@ -1,0 +1,5 @@
+import { Bot, UserRound } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import SourceReferences from './SourceReferences'
+export default function ChatMessage({ message }) { const user = message.role === 'user'; if (message.streaming && !message.content) return null; return <article className={`message ${user ? 'message-user' : 'message-assistant'}`}><div className={`message-avatar ${user ? 'user-avatar' : 'bot-avatar'}`}>{user ? <UserRound size={16} /> : <Bot size={16} />}</div><div className="message-body"><div className="message-meta"><strong>{user ? 'You' : 'DocGPT'}</strong>{!user && message.response_type && <span className="response-type">{message.response_type === 'document_grounded' ? 'DOCUMENT GROUNDED' : 'GENERAL KNOWLEDGE'}</span>}</div><div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>{message.streaming && <span className="stream-cursor" aria-label="Generating response" />}</div>{!user && !message.streaming && <SourceReferences sources={message.sources} />}</div></article> }

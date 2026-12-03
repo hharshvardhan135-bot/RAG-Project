@@ -1,6 +1,6 @@
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 
 from app.core.exceptions import AppError
 from app.utils.text_cleaner import clean_text

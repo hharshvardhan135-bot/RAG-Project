@@ -1,5 +1,6 @@
 import json
 import asyncio
+import logging
 from collections.abc import AsyncIterator
 from uuid import uuid4
 
@@ -12,6 +13,8 @@ from app.database.models import ChatMessage, ChatSession, Document, utc_now
 from app.services.llm_service import generate_answer, stream_answer
 from app.services.question_router import should_use_documents
 from app.services.retrieval_service import retrieve
+
+logger = logging.getLogger(__name__)
 
 
 async def _prepare_question(db: Session, question: str, session_id: str | None,
@@ -33,20 +36,26 @@ async def _prepare_question(db: Session, question: str, session_id: str | None,
     if missing_ids:
         raise AppError("One or more selected documents are unavailable or have not finished processing.", 404)
     selected = [doc_id for doc_id in document_ids if doc_id in ready_ids]
-    use_docs = should_use_documents(question, bool(ready_docs), history)
+    explicit_document_intent = should_use_documents(question, bool(ready_docs), history)
     sources = []
     response_type = "general"
     context = None
-    if use_docs:
+    if ready_docs:
         search_ids = selected or list(ready_ids)
-        chunks = await run_in_threadpool(retrieve, question, search_ids)
+        try:
+            chunks = await run_in_threadpool(retrieve, question, search_ids)
+        except Exception as exc:
+            if explicit_document_intent:
+                raise AppError("Document search is currently unavailable. Check the embedding model and vector index.", 503) from exc
+            logger.exception("Optional document search failed; continuing with a general answer")
+            chunks = []
         if chunks:
             context = "\n\n".join(f"[{c['filename']} — page {c['page_number']}]\n{c['text']}" for c in chunks)
             sources = [{"document_id": c["document_id"], "filename": c["filename"],
                         "page_number": int(c["page_number"]), "chunk_index": int(c["chunk_index"]),
                         "relevant_text": c["text"][:1000]} for c in chunks]
             response_type = "document_grounded"
-        else:
+        elif explicit_document_intent:
             context = "No retrieved document passages were sufficiently relevant. The uploaded documents do not provide enough information to answer the document-specific question. Do not use general knowledge to fill the gap."
             response_type = "document_grounded"
     return session, history, context, sources, response_type

@@ -1,5 +1,7 @@
 # DocGPT — Document Intelligence Assistant
 
+For a presentable architecture walkthrough, data-storage map, upload/chat diagrams, and source file guide, see [PROJECT_WALKTHROUGH.md](PROJECT_WALKTHROUGH.md).
+
 A local-first PDF assistant with a React/Vite interface, FastAPI API, SQLAlchemy persistence, ChromaDB retrieval, Sentence Transformers embeddings, and Ollama inference. It supports document-grounded answers with page citations and general conversation in the same chat.
 
 ## Architecture
@@ -35,7 +37,7 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 # Edit DATABASE_URL if using MySQL; create the database before starting.
 ollama pull llama3.2
-uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
 The API is at `http://localhost:8000`; OpenAPI docs are at `/docs`.
@@ -50,6 +52,8 @@ npm run dev
 ```
 
 Open `http://localhost:5173`.
+
+The Vite development server proxies `/api` requests to `http://127.0.0.1:8000`, so local browser requests stay same-origin and do not depend on the selected Vite port matching CORS configuration. For a separate production frontend/API origin, set `VITE_API_URL` to the API base URL and set backend `CORS_ORIGINS` to the exact frontend origin.
 
 ## Configuration
 
@@ -74,8 +78,10 @@ cd backend
 pytest
 ```
 
-The unit tests cover text normalization, chunk metadata/page preservation, routing, citation-free general responses, and upload validation. Full integration tests that call Ollama or download models require those local services to be available.
+The tests cover text normalization, chunk metadata/page preservation, routing, citation-free general responses, upload validation, and an API-level synthetic company-report flow from PDF extraction through cited answers. The API-level flow replaces embeddings and Ollama with deterministic test doubles; validating answer quality with your configured local models still requires Ollama and the embedding model to be running.
 
 ## Current scope
 
-This is a single-user, local development application with no authentication. PDF ingestion runs synchronously in the API worker, which is suitable for the initial portfolio build; a job queue and processing-status endpoint are the next step for large or concurrent workloads. A request that looks general is sent to general knowledge unless its intent clearly references a document or follows a document-grounded exchange. This keeps ordinary questions natural while reducing unsupported document claims.
+This is a single-user, local development application with no authentication. PDF ingestion runs synchronously in the API worker, which is suitable for the initial portfolio build; a job queue and processing-status endpoint are the next step for large or concurrent workloads. When documents are available, the assistant checks retrieval relevance even for ordinary questions: relevant passages produce a grounded answer, while unrelated questions continue through the general-knowledge path. Explicit document questions with no relevant evidence receive an insufficient-evidence answer.
+
+Do not expose this version directly to the public internet or use it for confidential multi-user workloads yet. Before that, add authentication and per-user document authorization, managed file storage and backups, database migrations, and a durable background indexing queue. The current parser extracts machine-readable PDF text; image-only scanned PDFs need OCR, and complex table layouts should be validated against representative reports.

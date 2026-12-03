@@ -1,6 +1,6 @@
 import re
 
-DOCUMENT_INTENT = re.compile(r"\b(document|pdf|uploaded|according to|in the file|this file|this document|chapter|page|summari[sz]e (it|this)|from (it|the document))\b", re.I)
+DOCUMENT_INTENT = re.compile(r"\b(document|pdf|uploaded|according to|in the file|this file|this document|report|annual report|company report|in the report|from the report|chapter|page|summari[sz]e (it|this)|from (it|the document))\b", re.I)
 FOLLOW_UP = re.compile(r"^(explain (this|that|it)|tell me more|why\??|how so\??|what about|and (what|how)|its |their )", re.I)
 
 
